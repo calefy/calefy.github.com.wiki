@@ -6,6 +6,7 @@ Welcome to the calefy.github.com wiki!
 
 - [Airbnb JavaScript Style Guide](https://github.com/yuche/javascript)
 - [Babel handbook](https://github.com/thejameskyle/babel-handbook/tree/master/translations/zh-Hans)
+- [深入理解Yii2](http://www.digpage.com/index.html)
 
 ----
 
