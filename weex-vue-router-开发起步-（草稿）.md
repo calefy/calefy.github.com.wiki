@@ -1,0 +1,46 @@
+weex开发主要的坑在于官方文档很凌乱，关键点、概念没有说明。自己根据一些demo摸索。
+
+##背景介绍
+
+- 熟悉react开发，只看过vue.js文档
+- 完全没有手机端开发经验，了解一些java
+- 基于vue-router多页面开发，涉及播放部分，使用原生
+- web端开发，手机端适配，增加开发效率
+
+##起步
+1. 实验了weex-hackernews，可以正常使用
+2. 想要使用最新内容，于是开始用weex-toolkit
+3. toolkit生成的项目，
+  - 递归src下每个.vue作为入口；手机端默认是预览界面，自己定制去掉顶部时，对初学者逻辑比较深
+  - 没有范例介绍如何整合router，自己直接整合各种问题。这是最大问题
+
+各种尝试无果后，返回hackernews，升级包，准备使用最新内容。结果各种白屏失败。
+
+##成果
+总体思路是，web端使用toolkit生成的代码，修改打包逻辑，仅余单页面入口即可，都是vue的知识；因android项目是platforms/android目录下，使用android studio生成最新干净的项目，参考hackernews和文档中代码，实现调用weex+js
+
+### 打包调整
+
+weex-toolkit生成了打包配置文件，主要在 `configs/webpack.common.conf.js` 中修改。
+
+默认会递归遍历整个src目录下所有.vue文件，通过整合entry.js生成多个入口文件，放到.temp/ 目录下去调用。这时如果文件中有相对路径的引用，需要使用webpack中配置的alias:@，否则会因跑到.temp/下而无法调用。
+
+#### 1. 调整单一入口
+```js
+// 注释掉递归多入口文件生成，统一一个入口文件
+// getEntryFile();
+webEntry.index = weexEntry.index = helper.root('entry.js');
+```
+#### 2. 禁止Vue、weex-vue-render打包
+配置web、weex打包配置：
+
+```js
+// 打包将其设为外部变量，需在index.html页面中引用两个对应的js，以便产生全局变量Vue 和 weex
+externals: {vue: 'Vue', 'weex-vue-render': 'weex'}
+```
+
+### 代码引用问题
+
+1. entry.js中，weex.init在 android端是不存在的，但它在web端可用。在web端使用时，后面对其他文件的引用，需要import -> require('xxxx').default 方式，否则会报错。
+
+2. <button/>上绑定click，两端都可识别，其他标签web端都无法触发。虽然native端会报错说class不存在，但能正常渲染。
