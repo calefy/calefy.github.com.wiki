@@ -1,13 +1,68 @@
+为了使用最新版的 weex + vue-router 开发多端应用，耗了差不多两周多的时间，才摸索出一个可用的方式，主要时间都用在测试各种组合上了。官方文档这么烂，也真是服了。
+
+先上解决方式，有兴趣可以看看我的趟坑之旅。
+
+## 解决方案
+
+开发版本：
+
+- weex-toolkit：1.2.9
+- vue: 2.5.11
+- vue-router: 3.0.1
+- weex-vue-render: 0.12.26  1.x版本待测
+
+解决步骤：
+
+1. 使用 weex-toolkit 创建模板框架，安装router与vuex依赖 `npm i --save vue-router vuex vuex-router-sync`
+2. 修改 `configs/webpack.common.conf.js`
+  ```js
+  // 1. 取消多入口打包方式：默认会递归遍历src目录下所有.vue文件，将其作为入口文件打包
+  // getEntryFile();
+  // 2. 设置web端与native端打包使用同一入口
+  webEntry.index = weexEntry.index = helper.root('entry.js');
+
+  // 3. 修改web端和native端的webpack打包配置，将Vue、weex-vue-render设为外部资源，不打入包中
+  externals: { vue: 'Vue', 'weex-vue-render': 'weex' }
+  ```
+3. 修改 `web/index.html`，添加对 Vue、weex-vue-render 的全局js引入
+  ```html
+  <script src="./node_modules/vue/dist/vue.js"></script>
+  <script src="./node_modules/weex-vue-render/dist/index.js"></script>
+  ```
+4. 修改 `src/entry.js`，添加router调用，同时增加相关依赖文件
+  ```js
+  import Vue from 'vue'
+  import weex from 'weex-vue-render'
+  import { sync } from 'vuex-router-sync'
+  //weex.init(Vue)
+  //const router = require('./router').default
+  //const store = require('./store').default
+  //const App = require('./index.vue')
+  import router from './router'
+  import store from './store'
+  import App from './index.vue'
+
+  sync(store, router)
+  new Vue(Vue.util.extend({ el: '#root', router, store  }, App))
+  router.push('/') //
+  ```
+
+
+-----
+
+
+## 解决方法
+
 weex开发主要的坑在于官方文档很凌乱，关键点、概念没有说明。自己根据一些demo摸索。
 
-##背景介绍
+## 背景介绍
 
 - 熟悉react开发，只看过vue.js文档
 - 完全没有手机端开发经验，了解一些java
 - 基于vue-router多页面开发，涉及播放部分，使用原生
 - web端开发，手机端适配，增加开发效率
 
-##起步
+## 起步
 1. 实验了weex-hackernews，可以正常使用
 2. 想要使用最新内容，于是开始用weex-toolkit
 3. toolkit生成的项目，
