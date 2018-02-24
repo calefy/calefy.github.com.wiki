@@ -79,11 +79,14 @@
 4. 为项目创建Assets文件夹，将打包生成的weex js文件拷贝到该目录下。
 
 
+## 其他
+
+1. weex提供的内部组件的 click 事件，应该是绑定到 touch 上了，浏览器中需要切换到手机模式才有效。
 
 
 
 -----
-
+-----
 
 ## 解决方法
 
@@ -114,9 +117,3 @@ weex-toolkit生成了打包配置文件，主要在 `configs/webpack.common.conf
 
 默认会递归遍历整个src目录下所有.vue文件，通过整合entry.js生成多个入口文件，放到.temp/ 目录下去调用。这时如果文件中有相对路径的引用，需要使用webpack中配置的alias:@，否则会因跑到.temp/下而无法调用。
 
-
-### 代码引用问题
-
-1. entry.js中，weex.init在 android端是不存在的，但它在web端可用。在web端使用时，后面对其他文件的引用，需要import -> require('xxxx').default 方式，否则会报错。
-
-2. <button/>上绑定click，两端都可识别，其他标签web端都无法触发。虽然native端会报错说class不存在，但能正常渲染。
