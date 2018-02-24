@@ -4,14 +4,16 @@
 
 ## 解决方案
 
-开发版本：
+为了让web与native共用一套代码，有些地方web测试可以的，native会失效。因此代码要调整到两端都适应。
+
+### 开发版本
 
 - weex-toolkit：1.2.9
 - vue: 2.5.11
 - vue-router: 3.0.1
-- weex-vue-render: 0.12.26  1.x版本待测
+- weex-vue-render: 0.12.26
 
-解决步骤：
+### web端解决方案
 
 1. 使用 weex-toolkit 创建模板框架，安装router与vuex依赖 `npm i --save vue-router vuex vuex-router-sync`
 2. 修改 `configs/webpack.common.conf.js`
@@ -34,6 +36,9 @@
   import Vue from 'vue'
   import weex from 'weex-vue-render'
   import { sync } from 'vuex-router-sync'
+  // 目前这个整体方案，andriod下不存在weex.init方法。
+  // 如果web端使用weex.init()，其他本地依赖Vue的文件引用，需要放到init调用下面，
+  // 否则加载不到如toast等weex的内部模块，且必须使用 require('...').default 方式
   //weex.init(Vue)
   //const router = require('./router').default
   //const store = require('./store').default
@@ -44,8 +49,37 @@
 
   sync(store, router)
   new Vue(Vue.util.extend({ el: '#root', router, store  }, App))
-  router.push('/') //
+  router.push('/') // 该句保证android端初始页面渲染
   ```
+### android解决方案
+
+开发android使用 Android Studio 3.0.1，创建一个新的项目，目录指向到 platform/android。
+
+1. 在app的build.grandle中添加依赖：
+  ```grandle
+  dependencies {
+    ...
+    implementation 'com.android.support:support-v4:26.1.0'
+    implementation 'com.android.support:recyclerview-v7:26.1.0'
+    implementation 'com.alibaba:fastjson:1.2.9'
+    implementation 'com.taobao.android:weex_sdk:0.16.0'
+    implementation 'com.squareup.picasso:picasso:2.5.2' // 该依赖为ImageAdapter引用
+  }
+  ```
+2. 根据官方文档 [集成weex到已有应用](https://weex-project.io/cn/guide/integrate-to-your-app.html)，实现或修改三个类文件： WXApplication.java、MainActivity.java、ImageAdapter.java
+3. 修改AndroidManifest.xml，添加权限，指定Application
+  ```xml
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+  <application
+        android:name=".WXApplication"
+        ...
+  ```
+4. 为项目创建Assets文件夹，将打包生成的weex js文件拷贝到该目录下。
+
+
+
 
 
 -----
@@ -80,19 +114,6 @@ weex-toolkit生成了打包配置文件，主要在 `configs/webpack.common.conf
 
 默认会递归遍历整个src目录下所有.vue文件，通过整合entry.js生成多个入口文件，放到.temp/ 目录下去调用。这时如果文件中有相对路径的引用，需要使用webpack中配置的alias:@，否则会因跑到.temp/下而无法调用。
 
-#### 1. 调整单一入口
-```js
-// 注释掉递归多入口文件生成，统一一个入口文件
-// getEntryFile();
-webEntry.index = weexEntry.index = helper.root('entry.js');
-```
-#### 2. 禁止Vue、weex-vue-render打包
-配置web、weex打包配置：
-
-```js
-// 打包将其设为外部变量，需在index.html页面中引用两个对应的js，以便产生全局变量Vue 和 weex
-externals: {vue: 'Vue', 'weex-vue-render': 'weex'}
-```
 
 ### 代码引用问题
 
