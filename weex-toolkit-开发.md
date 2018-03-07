@@ -1,13 +1,56 @@
-使用weex-toolkit开发 v1.2.9，weexpack 1.1.1，创建中使用推荐项。
+使用weex-toolkit开发 v1.2.9，weexpack 1.1.5，创建中使用推荐项。下面是针对初始代码的一些说明。
 
 根据weex-ui推荐，使用单页面开发。
 
-1. 页面中不要试图引入weex，它必须是一个全局项，否则android会报错，只要有错误，android都会报成 2013。同时 configs/webpack.common.conf.js 需要针对weexConfig指定weex是外部变量。
-  ```js
-  // .eslintrc.js 添加全局weex配置：
-  globals: {weex: true, WXEnvironment: true}
-  
-  // configs/webpack.common.conf.js 中为weexConfig添加：
-  externals: {'weex-vue-render': 'weex'}
-  ```
-2. 跳转页面使用 event模块，weex-vue-render中包含了js端代码，android中有event模块的定义注册。不要使用navigator
+## 特别说明
+
+1. src/entry.js中定义的Vue.mixin()无法打包入weexjs，因此一些需要的方法都定义在 src/lib/utils.js 中
+
+## 页面跳转
+
+三端的页面跳转实现方式及指定路径不同
+
+web端，就是简单的document.location，比较单纯。跳转路径使用 /about.html 形式。
+
+android端，navigator模块是使用action+category方式跳转activity，为了防止多个weex应用冲突，故使用 event 模块，它会显示调用WXPageActivity。跳转路径是本地资源 file://assets/dist/xxxx.js
+
+ios端，navigator模块可以正常使用。跳转路径是本地路径 file://..../bundlejs/xxxx.js 或 hot reload的http://.../xxxx.js
+
+实现区分代码如下：
+```js
+/**
+ * 跳转页面
+ * 根据传入的跳转相对路径（/about、/views/user等），对三端区别处理，添加前后缀
+ * android中navigator会根据action+category区分，为了防止多个weex应用冲突，使用event模块方式跳转(显示intent)
+ * @param String url 要跳转的地址
+ */
+export function jump (url) {
+  let platform = weex.config.env.platform.toLowerCase();
+  if (url.indexOf('/') === 0) {
+    if (platform === 'web') {
+      url += '.html'
+    } else {
+      url = weex.config.bundleUrl.replace(/\/(views\/.+|[^\/]+)\.js$/, url + '.js')
+    }
+  }
+  if (platform === 'android') {
+    const event = weex.requireModule('event')
+    event.openURL(url)
+  } else {
+    const navigator = weex.requireModule('navigator')
+    navigator.push({url: url, animated: "true"})
+  }
+}
+```
+
+有一个需要注意的地方，就是Android实现代码有bug，需要修复 WXPageActivity.java中 mUri 赋值问题：
+
+```java
+try {
+  if (uri.toString().indexOf('{') != 0) { // 注意这里：如果uri不是hot reload传过来的对象，需要为mUri赋值
+    mUri = uri;
+  }
+  JSONObject initData = new JSONObject(uri.toString());
+```
+
+
