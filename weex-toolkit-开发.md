@@ -43,11 +43,12 @@ export function jump (url) {
 }
 ```
 
-有一个需要注意的地方，就是Android实现代码有bug，需要修复 WXPageActivity.java中 mUri 赋值问题：
+有一个需要注意的地方，就是Android实现代码有bug，需要修复 WXPageActivity.java中 mUri 赋值问题，否则无论如何跳转，最终都是获取的初始加载页面：
 
 ```java
 try {
-  if (uri.toString().indexOf('{') != 0) { // 注意这里：如果uri不是hot reload传过来的对象，需要为mUri赋值
+  // 注意这里添加了if块：如果uri不是hot reload传过来的对象，需要为mUri赋值
+  if (uri.toString().indexOf('{') != 0) {
     mUri = uri;
   }
   JSONObject initData = new JSONObject(uri.toString());
