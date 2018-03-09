@@ -58,4 +58,5 @@ try {
 ## 其他发现问题
 
 1. iOs下 <list/>无法渲染问题：如果list的父级或更上层组件有定义 align-items:center 样式，则iOs下无法渲染整个list列表。
+2. weex-ui中的popup组件中放置list，在iOs下无法渲染，估计popup组件定义中有align-items定义
 
