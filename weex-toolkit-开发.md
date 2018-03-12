@@ -59,4 +59,5 @@ try {
 
 1. iOs下 <list/>无法渲染问题：如果list的父级或更上层组件有定义 align-items:center 样式，则iOs下无法渲染整个list列表。
 2. weex-ui中的popup组件中放置list，在iOs下无法渲染，估计popup组件定义中有align-items定义
+3. 独立页面中，怎么书写能简便异步判断登录情况？目前只能想到在created()中判断登录后回调具体的数据请求
 
