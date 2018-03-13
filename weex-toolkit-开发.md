@@ -60,5 +60,5 @@ try {
 1. iOs下 <list/>无法渲染问题：如果list的父级或更上层组件有定义 align-items:center 样式，则iOs下无法渲染整个list列表。
 2. weex-ui中的popup组件中放置list，在iOs下无法渲染，估计popup组件定义中有align-items定义
 3. 独立页面中，怎么书写能简便异步判断登录情况？目前只能想到在created()中判断登录后回调具体的数据请求
-4. 1、2两个问题应该都源于list无法计算高度所致，如果要用元素包围list，需要明确定义父级元素为flex:1，也可以设置list高度
+4. 1、2两个问题应该都源于list无法自动计算宽度、高度所致，主要原则就是iOS下需要指定list的宽高
 
