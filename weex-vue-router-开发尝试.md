@@ -1,5 +1,5 @@
 
-*这篇不成体系，大体尝试了基于vue-router改造weex-toolkit脚手架。更多内容请见[weex开发问题记录](/calefy/calefy.github.com/wiki/weex-%E5%BC%80%E5%8F%91%E9%97%AE%E9%A2%98%E8%AE%B0%E5%BD%95)*
+*这篇不成体系，大体尝试了基于vue-router改造weex-toolkit脚手架。更多内容请见[weex开发问题记录](weex-开发问题记录)*
 
 ***
 
