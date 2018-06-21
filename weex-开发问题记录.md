@@ -4,7 +4,7 @@ Weex宣称是一次开发、多端适配，这点上比ReactNative需要针对�
 
 Weex总体思想是好的，帮开发者封装不同端的差异，只是感觉这个活刚干了表面一层，剩下就烂尾了。。。
 
-### 页面跳转问题
+### 1.页面跳转问题
 
 页面跳转几乎就是web开发的核心，多页还是单页，对用户是体验感官问题，对开发者则是数据流程等基础架构问题。关于页面跳转weex文档并没有提及，严格说也是提及了，前提是读者有native开发经验。
 
@@ -12,38 +12,30 @@ Weex总体思想是好的，帮开发者封装不同端的差异，只是感觉�
 
 单页基于vue-router实现跳转，这种方式还是传统的web开发，能减少很多额外的问题。如果不在乎依赖包的版本比较老旧，那么基于weex-hacknews这个demo修改最简单，相对问题也少。
 
-如果想基于weex-toolkit创建的项目做单页开发，需要自己调整很多东西，这个脚手架本身是为了多页而存在的。一些不成体系的趟坑经验见[weex vue router开发尝试]()
+单页最大的问题，在于你的app就真的成了一个浏览器容器，每次打开都是一个全新的浏览器。
 
+如果想基于weex-toolkit创建的项目做单页开发，需要自己调整很多东西，这个脚手架本身是为了多页而存在的。一些不成体系的趟坑经验见[weex vue router开发尝试](https://github.com/calefy/calefy.github.com/wiki/weex-vue-router-%E5%BC%80%E5%8F%91%E5%B0%9D%E8%AF%95)
 
-weex-toolkit创建的仅仅是一个单页
+#### 多页跳转
 
+这种方式不止是weex-toolkit脚手架应用，也是weex-ui所推荐的，但内层的机制却需要开发者熟悉native的跳转方式，关键这也是开发时必须熟知的。
 
-登录
+针对三端（web端是为了方便开发），跳转方式和路径都是不同的：
 
-weex-toolkit提供了一套简单的开发脚手架
+- Web端，比较简单，使用document.location，跳转路径使用 `/about.html` 形式。
+- Android端，跳转要基于Activity（Android开发的基础概念，后续相关的不再备注），有两种方式，一是使用navigator模块，它使用action+category方式跳转Activity，因该模块中写死了category，不改变SDK的基础上，为了防止多个weex应用在被同样的category呼起时冲突，需使用第二种方式，即使用 event 模块，它会显式调用WXPageActivity(脚手架中的java类)，重新渲染当前Activity。跳转路径是本地资源路径 `file://assets/dist/xxxx.js`
+- iOs端，可以正常使用navigator模块（具体的跳转机制与Android不同，这块我不太熟）。跳转路径是本地路径 `file://..../bundlejs/xxxx.js` 或 hot reload的`http://.../xxxx.js`
 
-根据weex-ui推荐，使用单页面开发。
+> *weex提供的navigator模块与event模块都是响应跳转路径的，但是event应该是比较老的方式，因为放到了脚手架源码中，反而可以作为自己开发的自定义模块方便控制。但在Android的跳转机制上，是刷新Activity，而不是跳转新的*
+> 
+> *脚手架native部分的源码中，很大一部分是处理HotReload部分的，会导致与实际打包后引用业务js路径不同*
 
-## 特别说明
-
-1. src/entry.js中定义的Vue.mixin()无法打包入weexjs，因此一些需要的方法都定义在 src/lib/utils.js 中
-
-## 页面跳转
-
-三端的页面跳转实现方式及指定路径不同
-
-web端，就是简单的document.location，比较单纯。跳转路径使用 /about.html 形式。
-
-android端，navigator模块是使用action+category方式跳转activity，为了防止多个weex应用冲突，故使用 event 模块，它会显示调用WXPageActivity。跳转路径是本地资源 file://assets/dist/xxxx.js
-
-ios端，navigator模块可以正常使用。跳转路径是本地路径 file://..../bundlejs/xxxx.js 或 hot reload的http://.../xxxx.js
-
-实现区分代码如下：
+统一封装一个跳转方法，实现区分代码如下：
 ```js
 /**
  * 跳转页面
- * 根据传入的跳转相对路径（/about、/views/user等），对三端区别处理，添加前后缀
- * android中navigator会根据action+category区分，为了防止多个weex应用冲突，使用event模块方式跳转(显示intent)
+ *   根据传入的跳转相对路径（/about、/views/user等），对三端区别处理，添加前后缀
+ *   该方法可以通过Vue.mixin()机制全局注入，但src/entry.js中Vue.mixin()无法打包入weexjs，因此需要定义在src/lib/utils.js中
  * @param String url 要跳转的地址
  */
 export function jump (url) {
@@ -56,6 +48,8 @@ export function jump (url) {
     }
   }
   if (platform === 'android') {
+    // android中navigator会根据action+category区分，
+    // 为了防止多个weex应用呼起导致冲突，使用event模块方式跳转(显式调用intent)
     const event = weex.requireModule('event')
     event.openURL(url)
   } else {
@@ -65,16 +59,31 @@ export function jump (url) {
 }
 ```
 
-有一个需要注意的地方，就是Android实现代码有bug，需要修复 WXPageActivity.java中 mUri 赋值问题，否则无论如何跳转，最终都是获取的初始加载页面：
+> 有一个需要注意的地方，就是脚手架中Android实现代码有bug，需要修复 WXPageActivity.java中 mUri 赋值问题，否则无论如何跳转，最终都是获取的初始加载页面：
+>
+> ```java
+> try {
+>   // 注意这里添加了if块：如果uri不是hot reload传过来的对象，需要为mUri赋值
+>   if (uri.toString().indexOf('{') != 0) {
+>     mUri = uri;
+>   }
+>   JSONObject initData = new JSONObject(uri.toString());
+>   ...
+> ```
 
-```java
-try {
-  // 注意这里添加了if块：如果uri不是hot reload传过来的对象，需要为mUri赋值
-  if (uri.toString().indexOf('{') != 0) {
-    mUri = uri;
-  }
-  JSONObject initData = new JSONObject(uri.toString());
-```
+### list渲染问题
+
+
+
+
+
+
+
+
+登录
+
+
+
 
 
 ## 其他发现问题
